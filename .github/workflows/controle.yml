@@ -1,0 +1,8 @@
+name: controle
+on: { workflow_dispatch: {}, push: { paths: ['.github/workflows/controle.yml'] } }
+jobs:
+  cdn:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for f in f2-es m1-pt f1-pt m2-nl; do for i in 1 2; do echo "== $f $i"; curl -s --http1.1 -o /tmp/x -D - -r 5000-14999 https://cdn.jsdelivr.net/gh/bramossomarb/barkoala-stemmen@21050fde2a3917834cf2479b81c69dea01978eae/pak/$f.bin | grep -iE "^HTTP|content-|cache|transfer|age|ranges|x-served"; stat -c %s /tmp/x; done; curl -s --http1.1 -o /tmp/x -D - https://cdn.jsdelivr.net/gh/bramossomarb/barkoala-stemmen@21050fde2a3917834cf2479b81c69dea01978eae/pak/$f.bin | grep -iE "^HTTP|content-length|transfer"; stat -c %s /tmp/x; done; head -c 300 /tmp/x | strings | head
