@@ -1,0 +1,34 @@
+name: inspreken
+on:
+  workflow_dispatch:
+    inputs:
+      talen: { description: 'JSON-lijst', default: '["nl","en","es","pt"]' }
+      stemmen: { description: 'JSON-lijst', default: '["f1","f2","m1","m2"]' }
+permissions: { contents: write }
+jobs:
+  spreek:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { taal: '${{ fromJSON(inputs.talen) }}', stem: '${{ fromJSON(inputs.stemmen) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip -q install sherpa-onnx==1.13.2 soundfile numpy || pip -q install sherpa-onnx soundfile numpy
+          sudo apt-get -qq install -y ffmpeg >/dev/null
+          B=https://github.com/k2-fsa/sherpa-onnx/releases/download
+          curl -sL $B/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2 | tar xj
+          curl -sL $B/asr-models/sherpa-onnx-whisper-small.tar.bz2 | tar xj
+          python inspreken.py sherpa-onnx-supertonic-3-tts-int8-2026-05-11 sherpa-onnx-whisper-small ${{ matrix.stem }} ${{ matrix.taal }} uit
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.stem }}-${{ matrix.taal }}', path: uit }
+  bewaar:
+    needs: spreek
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: pak, merge-multiple: true }
+      - run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add pak && git commit -qm "Ingesproken: ${{ inputs.talen }} ${{ inputs.stemmen }}" && git pull -q --rebase && git push -q
