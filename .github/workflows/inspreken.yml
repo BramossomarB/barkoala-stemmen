@@ -31,4 +31,4 @@ jobs:
         with: { path: pak, merge-multiple: true }
       - run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add pak && git commit -qm "Ingesproken: ${{ inputs.talen }} ${{ inputs.stemmen }}" && git pull -q --rebase && git push -q
+          python3 splits.py; git add pak zin && git commit -qm "Ingesproken: ${{ inputs.talen }} ${{ inputs.stemmen }}" && git pull -q --rebase && git push -q
